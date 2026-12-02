@@ -553,7 +553,20 @@ That's a good question. I don't want to give you incorrect information, but I ca
    const sponsor=document.createElement('label');sponsor.className='sent sponsor';const sponsorCheck=document.createElement('input');sponsorCheck.type='checkbox';sponsorCheck.checked=!!r.confirmed;
    sponsorCheck.onchange=()=>{const rec=getRecord(b.id);rec.confirmed=sponsorCheck.checked;if(rec.confirmed)rec.status='yes';persist();renderStatusLegend();renderLeads();updateGoal();renderPriorities()};
    sponsor.append(sponsorCheck,document.createTextNode(lang==='es'?' Patrocinador confirmado (solo después del pago)':' Sponsor confirmed (only after payment)'));
-   inline.append(scriptTitle,script,faq,emailLabel,em,extraContact);if(status!=='wait')inline.append(outcomeTitle,outcome);inline.append(sponsor);
+   const mailPanel=document.createElement('section');mailPanel.style.cssText='padding:14px;border:2px solid #438eb8;border-radius:10px;background:#10283d';
+   const mailTitle=document.createElement('h3');mailTitle.textContent=lang==='es'?'✉️ CORREO LISTO PARA ENVIAR':'✉️ READY-TO-SEND EMAIL';
+   const draft=t().message(b.name);const split=draft.indexOf('\n');const subject=draft.slice(0,split).replace(/^(Asunto|Subject):\s*/,'');const body=draft.slice(split).trim();
+   const preview=document.createElement('textarea');preview.className='notes';preview.rows=10;preview.value=body;preview.setAttribute('aria-label',mailTitle.textContent);
+   const subjectLine=document.createElement('p');subjectLine.textContent=subject;
+   const actions=document.createElement('div');actions.className='row';
+   const feedback=document.createElement('p');feedback.setAttribute('role','status');
+   function addCopy(label,value){const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent=label;btn.onclick=async()=>{const v=value();if(!v.trim()){feedback.textContent=lang==='es'?'Ingrese el correo del negocio primero.':'Enter the business email first.';return}const ok=await copyText(v);feedback.textContent=ok?(lang==='es'?'✓ Copiado':'✓ Copied'):(lang==='es'?'Copie el texto manualmente.':'Copy the text manually.');};actions.append(btn)}
+   addCopy(lang==='es'?'Copiar mensaje':'Copy email message',()=>preview.value);
+   addCopy(lang==='es'?'Copiar asunto':'Copy subject',()=>subject);
+   addCopy(lang==='es'?'Copiar dirección':'Copy email address',()=>em.value);
+   const hint=document.createElement('p');hint.className='hint';hint.textContent=lang==='es'?'Pegue en Zoho. Envíe solo si el negocio aceptó recibir información.':'Paste into Zoho. Send only if the business agreed to receive information.';
+   mailPanel.append(mailTitle,subjectLine,preview,actions,feedback,hint);
+   inline.append(scriptTitle,script,faq,emailLabel,em,mailPanel,extraContact);if(status!=='wait')inline.append(outcomeTitle,outcome);inline.append(sponsor);
    d.append(inline)
   }
   root.append(d)
@@ -566,7 +579,7 @@ function activeList(){return leads.filter(b=>{const r=saved[b.id]||{};return !r.
 function order(){const items=activeList();return [...items.filter(b=>saved[b.id]?.status==='wait'),...items.filter(b=>saved[b.id]?.status==='yes'),...items.filter(b=>!['wait','yes'].includes(saved[b.id]?.status))]}
 window.openEasyBusiness=function(id){
  const b=leads.find(x=>x.id===id);if(!b)return;
- activeBatch=id<=100?1:id<=139?2:3;localStorage.setItem(KEY+'_batch',String(activeBatch));
+ activeBatch=id<=100?1:id<=139?2:id<=179?3:4;localStorage.setItem(KEY+'_batch',String(activeBatch));
  statusFilter='all';selected=id;localStorage.setItem(KEY+'_selected',String(id));
  $e('search').value='';$e('categoryFilter').value='all';$e('cityFilter').value='all';
  render();const card=$e('leads').querySelector('.lead.selected');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
